@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vinmec USGRA - Clinical Protocol (Cloud Sync)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; color: #1e293b; }
+        h1, h2, h3, .academic-font { font-family: 'Lora', serif; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .menu-active { background-color: #e0f2fe !important; color: #0369a1 !important; border-left: 4px solid #0369a1; font-weight: 700; }
+        
+        .editable-field { transition: all 0.2s; min-height: 1.2rem; }
+        .edit-mode-on .editable-field {
+            border-bottom: 1px dashed #0369a1; background-color: #f0f9ff;
+            outline: none; cursor: text; padding: 2px 4px; border-radius: 4px;
+        }
+        .edit-mode-on .editable-field:focus { background-color: #fff; border-bottom: 2px solid #0369a1; }
+        
+        .edit-only { display: none; }
+        .edit-mode-on .edit-only { display: block; } 
+        .edit-mode-on button.edit-only { display: inline-flex; }
+
+        .dropdown:hover .dropdown-menu { display: block; }
+        .dropdown-menu { display: none; position: absolute; right: 0; top: 100%; padding-top: 8px; z-index: 100; min-width: 180px; }
+
+        /* ==========================================================================
+           TỐI ƯU HÓA KHỔ A4 TUYỆT ĐỐI CHO PDF
+           ========================================================================== */
+        body.exporting-pdf * { font-family: 'Arial', Helvetica, sans-serif !important; color: #000 !important; }
+        body.exporting-pdf h1, body.exporting-pdf h2, body.exporting-pdf h3, body.exporting-pdf h4, body.exporting-pdf .academic-font { font-family: 'Times New Roman', Times, serif !important; }
+        body.exporting-pdf .no-print { display: none !important; }
+        body.exporting-pdf .edit-only { display: none !important; }
+        
+        body.exporting-pdf #printable-area { 
+            width: 800px !important; max-width: 800px !important; margin: 0 !important; 
+            padding: 20px 40px !important; box-sizing: border-box !important;
+            background: white !important; font-size: 11pt !important; line-height: 1.4 !important;
+            box-shadow: none !important; border: none !important; border-radius: 0 !important; transform: none !important;
+        }
+        
+        body.exporting-pdf .page-break-avoid { page-break-inside: avoid !important; break-inside: avoid !important; display: block; margin-bottom: 12pt !important; }
+        
+        body.exporting-pdf .aspect-\[4\/3\] { aspect-ratio: auto !important; height: 180px !important; display: flex; align-items: center; justify-content: center; background: #fff !important; border: 1px solid #e2e8f0 !important; }
+        body.exporting-pdf .aspect-\[4\/3\] img { max-height: 100%; width: auto; object-fit: contain; }
+
+        body.exporting-pdf .print-grid-2 { display: flex !important; flex-wrap: nowrap !important; gap: 15pt !important; align-items: stretch !important; margin-bottom: 10pt !important; }
+        body.exporting-pdf .print-grid-2 > div { width: 50% !important; flex: 1 1 50% !important; box-sizing: border-box; }
+        
+        body.exporting-pdf .bg-sky-50 { background-color: #f8fafc !important; border: 0.5pt solid #cbd5e1 !important; padding: 10pt !important; }
+        body.exporting-pdf .bg-rose-50 { background-color: #fdf2f8 !important; border: 0.5pt solid #fbcfe8 !important; padding: 10pt !important; }
+        body.exporting-pdf .bg-emerald-50 { background-color: #f0fdf4 !important; border: 0.5pt solid #bbf7d0 !important; padding: 10pt !important; }
+        body.exporting-pdf .bg-amber-50 { background-color: #fffbeb !important; border: 0.5pt solid #fef08a !important; padding: 10pt !important; }
+        body.exporting-pdf .bg-slate-50 { background-color: #f8fafc !important; border: 0.5pt solid #e2e8f0 !important; padding: 10pt !important; }
+        
+        body.exporting-pdf .print-header { display: flex !important; align-items: center; border-bottom: 1.5pt solid #075985; padding-bottom: 8pt; margin-bottom: 15pt; width: 100%; }
+        body.exporting-pdf h1 { font-size: 22pt !important; color: #0f172a !important; margin-bottom: 4pt !important; }
+        body.exporting-pdf h2 { font-size: 12pt !important; color: #475569 !important; font-style: italic !important; }
+        body.exporting-pdf h3 { font-size: 12pt !important; color: #075985 !important; border-bottom: 1pt solid #075985 !important; padding-bottom: 3pt !important; margin-bottom: 6pt !important; text-transform: uppercase !important; }
+        body.exporting-pdf .print-footer { display: block !important; margin-top: 15pt; padding-top: 8pt; border-top: 0.5pt solid #94a3b8; text-align: center; font-size: 8pt; color: #64748b; }
+
+        .modal-overlay { display: none; }
+        .modal-overlay.active { display: flex; }
+        
+        /* Cloud Status Animation */
+        .sync-pulse { animation: pulseSync 2s infinite; }
+        @keyframes pulseSync { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Modal Xác Nhận Xóa -->
+    <div id="confirmModal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden">
+            <div class="p-6 text-center">
+                <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4 mx-auto">
+                    <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">Xác nhận thao tác?</h3>
+                <p id="confirmModalText" class="text-sm text-slate-600">Anh có chắc chắn không? Hành động này không thể hoàn tác.</p>
+            </div>
+            <div class="flex border-t border-slate-100">
+                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-3 text-sm font-bold text-slate-500 hover:bg-slate-50 border-r transition-colors">Hủy</button>
+                <button id="confirmBtn" class="flex-1 px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Yêu cầu Mã PIN Admin -->
+    <div id="authModal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border border-sky-200">
+            <div class="p-6 text-center">
+                <div class="w-12 h-12 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center mb-4 mx-auto">
+                    <i class="fa-solid fa-lock text-xl"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">Quyền Quản Trị Hệ Thống</h3>
+                <p class="text-sm text-slate-600 mb-4">Vui lòng nhập mã PIN để mở khóa tính năng chỉnh sửa phác đồ.</p>
+                <input type="password" id="adminPinInput" onkeypress="handlePinEnter(event)" class="w-full text-center tracking-[0.5em] font-bold text-lg border border-slate-300 rounded p-3 focus:border-sky-500 outline-none mb-2 transition-colors" placeholder="••••••">
+                <p id="pinErrorMsg" class="text-xs text-red-500 hidden font-bold animate-pulse">Mã PIN không chính xác. Vui lòng thử lại!</p>
+            </div>
+            <div class="flex border-t border-slate-100">
+                <button onclick="closeModal('authModal')" class="flex-1 px-4 py-3 text-sm font-bold text-slate-500 hover:bg-slate-50 border-r transition-colors">Đóng</button>
+                <button onclick="verifyPin()" class="flex-1 px-4 py-3 text-sm font-bold text-sky-600 hover:bg-sky-50 transition-colors">Mở khóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tính liều LAST -->
+    <div id="calcModal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-sky-800 text-white p-4 flex items-center justify-between">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-calculator"></i> Tính liều an toàn (LAST)</h3>
+                <button onclick="closeModal('calcModal')" class="hover:text-sky-200"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Cân nặng bệnh nhân (kg)</label>
+                    <input type="number" id="calcWeight" class="w-full border border-slate-300 rounded p-2 focus:border-sky-500 outline-none" placeholder="VD: 60" value="60">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Loại thuốc tê</label>
+                        <select id="calcDrug" class="w-full border border-slate-300 rounded p-2 focus:border-sky-500 outline-none">
+                            <option value="3">Ropivacaine (3 mg/kg)</option>
+                            <option value="2.5">Bupivacaine (2.5 mg/kg)</option>
+                            <option value="5">Lidocaine (5 mg/kg)</option>
+                            <option value="7">Lidocaine + Adre (7 mg/kg)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Nồng độ (%)</label>
+                        <select id="calcConc" class="w-full border border-slate-300 rounded p-2 focus:border-sky-500 outline-none">
+                            <option value="0.2">0.2% (2 mg/ml)</option>
+                            <option value="0.25" selected>0.25% (2.5 mg/ml)</option>
+                            <option value="0.375">0.375% (3.75 mg/ml)</option>
+                            <option value="0.5">0.5% (5 mg/ml)</option>
+                            <option value="1">1.0% (10 mg/ml)</option>
+                            <option value="2">2.0% (20 mg/ml)</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="calculateLAST()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 rounded transition-colors">Tính toán</button>
+                <div id="calcResult" class="hidden mt-4 p-4 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                    <p class="text-sm text-slate-500 mb-1">Liều tối đa an toàn:</p>
+                    <p class="text-2xl font-bold text-emerald-600"><span id="resMg">0</span> mg <span class="text-slate-300 mx-2">|</span> <span id="resMl">0</span> ml</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Phác đồ Cấp cứu LAST -->
+    <div id="rescueModal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-200">
+            <div class="bg-red-600 text-white p-4 flex items-center justify-between">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-kit-medical"></i> Phác đồ Cấp cứu LAST (Intralipid 20%)</h3>
+                <button onclick="closeModal('rescueModal')" class="hover:text-red-200"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="p-6">
+                <div class="mb-4">
+                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Cân nặng bệnh nhân (kg)</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="rescueWeight" class="w-full border border-slate-300 rounded p-2 focus:border-red-500 outline-none" placeholder="VD: 60" value="60">
+                        <button onclick="calculateRescue()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 rounded transition-colors">Tính</button>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="p-3 bg-red-50 border-l-4 border-red-500 rounded-r">
+                        <p class="text-xs font-bold text-red-800 uppercase mb-1">1. Tiêm tĩnh mạch (Bolus 1.5 ml/kg)</p>
+                        <p class="text-lg font-bold text-red-600"><span id="rescueBolus">90</span> ml Intralipid 20% <span class="text-sm font-normal text-slate-600">(Tiêm trong 1 phút)</span></p>
+                    </div>
+                    <div class="p-3 bg-amber-50 border-l-4 border-amber-500 rounded-r">
+                        <p class="text-xs font-bold text-amber-800 uppercase mb-1">2. Truyền tĩnh mạch (0.25 ml/kg/phút)</p>
+                        <p class="text-lg font-bold text-amber-600"><span id="rescueInfusion">15</span> ml/phút <span class="text-sm font-normal text-slate-600">(Duy trì ít nhất 10 phút sau ổn định)</span></p>
+                    </div>
+                    <div class="p-3 bg-slate-50 border-l-4 border-slate-500 rounded-r text-sm text-slate-700">
+                        <ul class="list-disc pl-4 space-y-1">
+                            <li>Nếu trụy tim mạch tiếp diễn: Lặp lại Bolus tối đa 2 lần.</li>
+                            <li>Tăng tốc độ truyền lên 0.5 ml/kg/phút.</li>
+                            <li><strong>Liều tối đa:</strong> 12 ml/kg (<span id="rescueMax">720</span> ml).</li>
+                            <li>Tránh Vasopressin, Chẹn Canxi, Beta-blockers. Dùng Epinephrine liều nhỏ (<1 mcg/kg).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 z-50 shrink-0 no-print">
+        <div class="max-w-[1600px] mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-14 h-14 bg-sky-800 rounded-lg flex items-center justify-center text-white shadow-md">
+                    <svg width="40" height="40" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 10C12 10 18 4 24 4C30 4 36 10 36 10" stroke="white" stroke-width="1.8" stroke-linecap="round" opacity="0.4" />
+                        <path d="M16 12C16 12 20 8 24 8C28 8 32 12 32 12" stroke="white" stroke-width="1.8" stroke-linecap="round" opacity="0.7" />
+                        <path d="M14 16C14 14 18 12 24 12C30 12 34 14 34 16" stroke="white" stroke-width="2.5" stroke-linecap="round" />
+                        <path d="M14 16L17 32C17 35 20 38 24 38C28 38 31 35 31 32L34 16" stroke="white" stroke-width="2.5" stroke-linejoin="round" />
+                        <path d="M19 22H29" stroke="white" stroke-width="1" opacity="0.3" stroke-linecap="round"/>
+                        <path d="M19 26H29" stroke="white" stroke-width="1" opacity="0.3" stroke-linecap="round"/>
+                        <path d="M22 38V44C22 45.1046 22.8954 46 24 46C25.1046 46 26 45.1046 26 44V38" stroke="white" stroke-width="2" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl tracking-tight text-slate-900 leading-tight">USGRA <span class="text-sky-800">Protocol</span></h1>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                        Trung tâm Gây mê Hồi sức
+                    </p>
+                </div>
+            </div>
+            
+            <div class="flex-1 max-w-xl mx-8">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+                    <input type="text" id="searchInput" onkeyup="filterMenu()" class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-md bg-slate-50 text-sm focus:bg-white focus:border-sky-600 outline-none transition-all" placeholder="Tìm nhanh kỹ thuật gây tê...">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div id="toast-msg" class="hidden text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-md border border-emerald-200 shadow-sm"><i class="fa-solid fa-cloud-check"></i> Đã lưu Cloud!</div>
+                
+                <button onclick="openModal('calcModal')" class="flex items-center gap-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-2 h-10 rounded-md text-sm font-bold border border-blue-200 transition-all" title="Tính liều độc thuốc tê">
+                    <i class="fa-solid fa-calculator"></i> <span class="hidden xl:inline">Tính liều</span>
+                </button>
+                <button onclick="openModal('rescueModal')" class="flex items-center gap-1.5 bg-red-50 text-red-700 hover:bg-red-100 px-3 py-2 h-10 rounded-md text-sm font-bold border border-red-200 transition-all" title="Phác đồ cấp cứu LAST">
+                    <i class="fa-solid fa-kit-medical"></i> <span class="hidden xl:inline">Cấp cứu LAST</span>
+                </button>
+
+                <div class="w-px h-6 bg-slate-300 mx-1"></div>
+
+                <div class="relative dropdown">
+                    <button class="flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200 px-4 py-2 h-10 rounded-md text-sm font-bold border border-slate-300 transition-all">
+                        <i class="fa-solid fa-print"></i> <span>In / Xuất</span> <i class="fa-solid fa-chevron-down text-[10px] opacity-50"></i>
+                    </button>
+                    <div class="dropdown-menu">
+                        <div class="bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden mt-1 py-1">
+                            <button onclick="exportPDF()" class="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-sky-50 flex items-center gap-3">
+                                <i class="fa-solid fa-file-pdf text-rose-600"></i> Lưu PDF (Khổ A4 chuẩn)
+                            </button>
+                            <button onclick="exportWord()" class="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-blue-50 flex items-center gap-3">
+                                <i class="fa-solid fa-file-word text-blue-600"></i> Lưu Word (.doc)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <button id="editToggleBtn" onclick="toggleEditMode()" class="flex items-center gap-2 bg-amber-100 text-amber-800 hover:bg-amber-200 px-4 py-2 h-10 rounded-md text-sm font-bold border border-amber-300 transition-all shadow-sm">
+                    <i id="editIcon" class="fa-solid fa-lock"></i> <span id="editText" class="hidden lg:inline">Bật chỉnh sửa</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 flex overflow-hidden max-w-[1600px] w-full mx-auto bg-slate-100">
+        <!-- Sidebar -->
+        <aside class="w-72 shrink-0 bg-white border-r border-slate-200 flex flex-col h-full z-40 no-print">
+            <div class="p-3 border-b border-slate-100 bg-slate-50 font-bold text-xs text-slate-500 uppercase tracking-widest flex justify-between items-center">
+                Danh mục kỹ thuật
+                <i class="fa-solid fa-server text-slate-300" title="Dữ liệu Cloud"></i>
+            </div>
+            <div class="flex-1 overflow-y-auto" id="sidebar-menu"></div>
+            <div class="p-3 border-t border-slate-200 bg-slate-50 edit-only">
+                <button onclick="createNewTechnique()" class="w-full py-2 bg-white text-sky-800 border border-sky-300 border-dashed hover:bg-sky-50 rounded text-sm font-bold shadow-sm transition-all">
+                    <i class="fa-solid fa-plus"></i> Thêm kỹ thuật mới
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="flex-1 overflow-y-auto relative scroll-smooth p-4 md:p-8" id="main-scroll-area">
+            <div id="printable-area" class="max-w-4xl mx-auto bg-white shadow-xl border border-slate-200 rounded-sm min-h-full">
+                <!-- Initial Loading State -->
+                <div class="p-32 flex flex-col items-center justify-center text-slate-400">
+                    <i class="fa-solid fa-cloud-arrow-down fa-3x mb-4 text-sky-600 animate-bounce"></i>
+                    <p class="font-bold text-lg text-slate-600">Đang đồng bộ dữ liệu đám mây...</p>
+                    <p class="text-sm">Vui lòng chờ trong giây lát</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Hidden Input để chọn ảnh từ máy -->
+    <input type="file" id="imageUploader" accept="image/*" class="hidden">
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const STORAGE_KEY = 'vinmec_usgra_master_v56_admin_auth'; 
+        const ADMIN_PIN = "888888"; // Mã PIN bảo mật
+        let isAuthenticatedAdmin = false;
+        
+        const anatomyImg = (text) => `https://placehold.co/800x600/0c4a6e/ffffff?text=${encodeURIComponent(text)}`;
+        const zoneImg = (text) => `https://placehold.co/800x600/ea580c/ffffff?text=${encodeURIComponent(text)}`;
+        const ph = (text) => `https://placehold.co/800x600/cbd5e1/475569?text=${encodeURIComponent(text)}`;
+
+        const defaultData = [
+            { id: "cervical", order: 1, category: "Đầu - Mặt - Cổ", shortName: "Đám rối cổ nông", fullName: "Gây Tê Đám Rối Cổ Nông", englishName: "Superficial Cervical Plexus Block", indication: "Phẫu thuật vùng cổ nông: Tuyến giáp, nang giáp móng, bóc tách nội mạc động mạch cảnh.", contraindication: "Nhiễm trùng tại chỗ đâm kim, dị ứng thuốc tê.", medication: "Ropivacaine 0.25% (Thể tích: 10-15ml).", anatomy: "Đám rối chui ra từ bờ sau cơ ức đòn chũm (SCM).", dermatome: "Da vùng cổ trước bên (C2-C4) và trên xương đòn.", prep: { probe: "Linear 10-15 MHz", needle: "Kim 50mm", position: "Nằm ngửa, kê gối mỏng dưới vai.", doctor: "Ngồi phía trên đầu giường hoặc cùng bên." }, steps: [ {title: "Định vị", desc: "Đặt đầu dò cắt ngang vùng cổ ở mức sụn nhẫn (C6)."}, {title: "Nhận diện", desc: "Tìm cơ SCM ở lớp nông và bụng cơ vai móng."}, {title: "Đâm kim", desc: "In-plane từ ngoài vào trong. Xuyên qua mạc cơ SCM."}, {title: "Bơm thuốc", desc: "Bơm 10ml thuốc tê bóc tách mạc dưới cơ SCM."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nĐám rối cổ nông")}, zone: {url: zoneImg("Sơ đồ chi phối:\nVùng cổ C2-C4")} }, clinicalImages: [ {title: "Tư thế & Đặt đầu dò", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nĐám rối cổ nông")}, {title: "Siêu âm đâm kim", desc: "Lan tỏa thuốc dưới cơ SCM", url: ph("Siêu âm đâm kim:\nĐám rối cổ nông")} ], successPearls: ["Tiêm thể tích đủ lớn (15ml) sẽ giúp thuốc lan tỏa tốt."], redFlags: ["Chọc vào tĩnh mạch cảnh ngoài."], customSections: [], sectionTitles: {} },
+            { id: "interscalene", order: 2, category: "Chi trên & Cổ", shortName: "Liên cơ bậc thang", fullName: "Gây Tê Liên Cơ Bậc Thang", englishName: "Interscalene Brachial Plexus Block", indication: "Phẫu thuật vai, xương đòn và 1/3 trên cánh tay.", contraindication: "Liệt thần kinh hoành bên đối diện, COPD nặng.", medication: "Ropivacaine 0.5% (10-15ml).", anatomy: "Rễ C5, C6, C7 nằm giữa cơ bậc thang trước (ASM) và cơ bậc thang giữa (MSM).", dermatome: "Bờ trên vai, khớp vai, 2/3 ngoài cánh tay.", prep: { probe: "Linear tần số cao", needle: "Kim 50mm", position: "Nằm ngửa, đầu quay bên đối diện.", doctor: "Ngồi đầu giường." }, steps: [ {title: "Định vị C6", desc: "Xác định sụn nhẫn và ĐM cảnh ngang mức C6."}, {title: "Dò tìm", desc: "Quét đầu dò ra ngoài tìm cơ bậc thang trước và giữa."}, {title: "Mục tiêu", desc: "Xác định rễ thần kinh (hình đèn giao thông)."}, {title: "Bơm thuốc", desc: "Bơm bọc quanh các rễ thần kinh tạo dấu hiệu Halo."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nRễ C5-C7")}, zone: {url: zoneImg("Sơ đồ chi phối:\nKhớp vai & Cánh tay")} }, clinicalImages: [ {title: "Tư thế & Đặt đầu dò", desc: "Hướng tiếp cận", url: ph("Ảnh Setup:\nLiên cơ bậc thang")}, {title: "Siêu âm đâm kim", desc: "Dấu hiệu Halo bao quanh rễ thần kinh", url: ph("Siêu âm đâm kim:\nLiên cơ bậc thang")} ], successPearls: ["C5-C6 là mục tiêu chính."], redFlags: ["Phong bế TK hoành."], customSections: [], sectionTitles: {} },
+            { id: "supraclavicular", order: 3, category: "Chi trên & Cổ", shortName: "Trên xương đòn", fullName: "Gây Tê Trên Xương Đòn", englishName: "Supraclavicular Block", indication: "Phẫu thuật từ giữa cánh tay trở xuống.", contraindication: "Tràn khí màng phổi bên đối diện.", medication: "Ropivacaine 0.5% (20ml).", anatomy: "Đám rối tụ lại phía trên-ngoài ĐM dưới đòn.", dermatome: "Cánh, cẳng, bàn tay.", prep: { probe: "Linear", needle: "Kim 50mm", position: "Ngửa, tay xuôi.", doctor: "Ngồi cùng bên." }, steps: [ {title: "Định vị", desc: "Đặt đầu dò song song xương đòn ở hố trên đòn."}, {title: "Corner Pocket", desc: "Xác định góc tạo bởi ĐM và xương sườn 1."}, {title: "Bơm thuốc", desc: "Hướng về góc Corner pocket, bơm đẩy đám rối lên trên."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nTrên xương đòn")}, zone: {url: zoneImg("Sơ đồ chi phối:\nChi trên")} }, clinicalImages: [ {title: "Tư thế", desc: "Hướng tiếp cận", url: ph("Ảnh Setup:\nTrên xương đòn")}, {title: "Siêu âm đâm kim", desc: "Lan tỏa thuốc tại Corner pocket", url: ph("Siêu âm đâm kim:\nTrên xương đòn")} ], successPearls: ["Tiêm Corner pocket giúp phong bế vùng trụ tốt."], redFlags: ["Tràn khí màng phổi."], customSections: [], sectionTitles: {} },
+            { id: "axillary", order: 4, category: "Chi trên & Cổ", shortName: "Đám rối nách", fullName: "Gây Tê Đám Rối Đường Nách", englishName: "Axillary Block", indication: "Mổ cẳng bàn tay, AVF.", contraindication: "Nhiễm trùng nách.", medication: "Ropi 0.5% 20ml.", anatomy: "TK Quay, Giữa, Trụ quanh ĐM nách.", dermatome: "Cẳng bàn tay.", prep: { probe: "Linear", needle: "50mm", position: "Chào cờ.", doctor: "Cùng bên." }, steps: [ {title: "Định vị", desc: "Cắt ngang hõm nách."}, {title: "TK Cơ bì", desc: "Quét lên tìm TK Cơ bì trong cơ quạ."}, {title: "Bọc ĐM", desc: "Tiêm bọc 3 dây còn lại quanh ĐM."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nĐám rối đường nách")}, zone: {url: zoneImg("Sơ đồ chi phối:\nBàn tay")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nĐám rối nách")}, {title: "Siêu âm đâm kim", desc: "Bóc tách ĐM nách", url: ph("Siêu âm đâm kim:\nĐám rối nách")} ], successPearls: ["Tiêm riêng TK Cơ bì."], redFlags: ["Tụ máu nách."], customSections: [], sectionTitles: {} },
+            { id: "pecs", order: 5, category: "Thân mình (Truncal)", shortName: "PECS I & II", fullName: "Gây Tê Mặt Phẳng Cơ Ngực", englishName: "PECS Block", indication: "Mổ vú, vét hạch nách.", contraindication: "Nhiễm trùng thành ngực.", medication: "Ropi 0.2% 30-40ml.", anatomy: "Giữa cơ ngực lớn/bé/răng trước.", dermatome: "Thành ngực trước bên.", prep: { probe: "Linear", needle: "80mm", position: "Ngửa.", doctor: "Cùng bên." }, steps: [ {title: "Pecs I", desc: "Tiêm 10ml giữa cơ ngực lớn và bé."}, {title: "Pecs II", desc: "Tiêm 20ml dưới cơ ngực bé trên cơ răng trước."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nCơ ngực & Cơ răng trước")}, zone: {url: zoneImg("Sơ đồ chi phối:\nTuyến vú")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nPECS Block")}, {title: "Siêu âm đâm kim", desc: "Lan tỏa thuốc ở 2 khoang mạc", url: ph("Siêu âm đâm kim:\nPECS Block")} ], successPearls: ["Lan thuốc dọc cơ răng."], redFlags: ["Tràn khí."], customSections: [], sectionTitles: {} },
+            { id: "esp", order: 6, category: "Thân mình (Truncal)", shortName: "Cơ dựng sống", fullName: "Gây Tê Cơ Dựng Sống", englishName: "ESP Block", indication: "Siêu giảm đau lồng ngực/bụng.", contraindication: "Nhiễm trùng lưng.", medication: "Ropi 0.25% 20-30ml.", anatomy: "Dưới cơ dựng sống, trên TP.", dermatome: "Theo mức tiêm.", prep: { probe: "Linear/Curved", needle: "80-100mm", position: "Nghiêng.", doctor: "Sau lưng." }, steps: [ {title: "Định vị", desc: "Xác định mỏm gai, trượt ngang 3cm."}, {title: "Chạm TP", desc: "Đâm kim chạm đỉnh mỏm ngang."}, {title: "Bơm thuốc", desc: "Bóc tách nâng cơ dựng sống."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nCơ dựng sống & Mỏm ngang")}, zone: {url: zoneImg("Sơ đồ chi phối:\nNgực Lưng")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nESP Block")}, {title: "Siêu âm đâm kim", desc: "Thuốc đẩy cơ dựng sống", url: ph("Siêu âm đâm kim:\nESP Block")} ], successPearls: ["Mỏm ngang là lá chắn."], redFlags: ["Chọc phổi."], customSections: [], sectionTitles: {} },
+            { id: "tap", order: 7, category: "Thân mình (Truncal)", shortName: "Cơ ngang bụng", fullName: "Gây Tê Cơ Ngang Bụng", englishName: "TAP Block", indication: "Mổ đẻ, bụng dưới.", contraindication: "Béo phì độ 3.", medication: "Ropi 0.2% 20ml/bên.", anatomy: "Giữa IO và TA.", dermatome: "T10-L1.", prep: { probe: "Linear", needle: "80mm", position: "Ngửa.", doctor: "Cùng bên." }, steps: [ {title: "Nhận diện", desc: "Tìm 3 lớp cơ bụng đặc trưng."}, {title: "Zip-opening", desc: "Bóc tách mạc tạo khe nứt giữa 2 cơ."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nCơ ngang bụng")}, zone: {url: zoneImg("Sơ đồ chi phối:\nBụng dưới")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nTAP Block")}, {title: "Siêu âm đâm kim", desc: "Zip-opening", url: ph("Siêu âm đâm kim:\nTAP Block")} ], successPearls: ["Lan thuốc nhanh dọc mạc."], redFlags: ["Chọc thủng phúc mạc."], customSections: [], sectionTitles: {} },
+            { id: "qlb", order: 8, category: "Thân mình (Truncal)", shortName: "Cơ vuông thắt lưng", fullName: "Gây Tê Cơ Vuông Thắt Lưng", englishName: "QLB Block", indication: "Mổ thận.", contraindication: "Đông máu nặng.", medication: "Ropi 0.2% 30ml.", anatomy: "Quanh cơ QL tại L4.", dermatome: "Nửa bụng bên.", prep: { probe: "Curved", needle: "100-150mm", position: "Nghiêng.", doctor: "Sau lưng." }, steps: [ {title: "Shamrock", desc: "Hình ảnh cỏ 3 lá tại L4."}, {title: "QLB 3", desc: "Tiêm mặt trước cơ QL."}, {title: "Lan tỏa", desc: "Bóc tách mạc rộng cho giảm đau nội tạng."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nCơ vuông thắt lưng")}, zone: {url: zoneImg("Sơ đồ chi phối:\nBụng bên & Thận")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nQLB Block")}, {title: "Siêu âm đâm kim", desc: "Tiêm mặt trước cơ QL", url: ph("Siêu âm đâm kim:\nQLB Block")} ], successPearls: ["QLB 3 sâu nhất."], redFlags: ["Chọc thận."], customSections: [], sectionTitles: {} },
+            { id: "ficb", order: 9, category: "Chi dưới", shortName: "Khoang mạc chậu", fullName: "Gây Tê Khoang Mạc Chậu", englishName: "FICB", indication: "Gãy cổ xương đùi.", contraindication: "Nhiễm trùng đùi.", medication: "Ropi 0.2% 40ml.", anatomy: "Dưới mạc chậu, trên cơ chậu.", dermatome: "Trước ngoài đùi.", prep: { probe: "Curved/Linear", needle: "80mm", position: "Ngửa.", doctor: "Cùng bên." }, steps: [ {title: "Pop sign", desc: "Cảm giác sụp qua mạc chậu."}, {title: "Volume", desc: "Bơm 40ml lan tỏa ngược."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nKhoang mạc chậu")}, zone: {url: zoneImg("Sơ đồ chi phối:\nĐùi trước ngoài")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nKhoang mạc chậu")}, {title: "Siêu âm đâm kim", desc: "Sụp mạc chậu", url: ph("Siêu âm đâm kim:\nKhoang mạc chậu")} ], successPearls: ["Volume lớn là chìa khóa."], redFlags: ["Tiêm nông quá."], customSections: [], sectionTitles: {} },
+            { id: "peng", order: 10, category: "Chi dưới", shortName: "PENG Block", fullName: "Gây Tê Quanh Bao Khớp", englishName: "PENG Block", indication: "Đau khớp háng.", contraindication: "Nhiễm trùng bẹn.", medication: "Ropi 0.5% 20ml.", anatomy: "Dưới Psoas, trên IPE.", dermatome: "Bao khớp háng.", prep: { probe: "Curved", needle: "100mm", position: "Ngửa.", doctor: "Cùng bên." }, steps: [ {title: "Chạm xương", desc: "Dừng kim khi chạm màng xương IPE."}, {title: "Bơm thuốc", desc: "Bóc tách bao khớp."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nBao khớp háng")}, zone: {url: zoneImg("Sơ đồ chi phối:\nKhớp háng")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nPENG Block")}, {title: "Siêu âm đâm kim", desc: "Bơm thuốc bóc tách màng xương", url: ph("Siêu âm đâm kim:\nPENG Block")} ], successPearls: ["Không liệt cơ tứ đầu."], redFlags: ["Chọc mạch đùi."], customSections: [], sectionTitles: {} },
+            { id: "femoral", order: 11, category: "Chi dưới", shortName: "Thần kinh đùi", fullName: "Gây Tê Thần Kinh Đùi", englishName: "Femoral Block", indication: "Mổ đùi, gối.", contraindication: "Bệnh mạch đùi.", medication: "Ropi 0.375% 20ml.", anatomy: "Ngoài ĐM đùi, dưới mạc chậu.", dermatome: "Trước đùi.", prep: { probe: "Linear", needle: "50mm", position: "Ngửa.", doctor: "Cùng bên." }, steps: [ {title: "VAN", desc: "Xác định Tĩnh-Động-Thần kinh."}, {title: "Halo", desc: "Bơm thuốc bao quanh TK đùi."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nThần kinh đùi")}, zone: {url: zoneImg("Sơ đồ chi phối:\nĐùi mặt trước")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nThần kinh đùi")}, {title: "Siêu âm đâm kim", desc: "Dấu hiệu Halo", url: ph("Siêu âm đâm kim:\nThần kinh đùi")} ], successPearls: ["Thấy rõ TK hình thoi."], redFlags: ["Té ngã do liệt cơ."], customSections: [], sectionTitles: {} },
+            { id: "adductor", order: 12, category: "Chi dưới", shortName: "Ống cơ khép", fullName: "Gây Tê Ống Cơ Khép", englishName: "Adductor Canal Block", indication: "Thay khớp gối.", contraindication: "Nhiễm trùng mặt trong đùi.", medication: "Ropi 0.25% 15ml.", anatomy: "Dưới cơ may, cạnh ĐM đùi nông.", dermatome: "Mặt trong gối.", prep: { probe: "Linear", needle: "80mm", position: "Ếch.", doctor: "Cùng bên." }, steps: [ {title: "Mỏ neo", desc: "Tìm cơ may và ĐM đùi nông."}, {title: "Halo", desc: "Tiêm bao quanh ĐM trong ống khép."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nỐng cơ khép")}, zone: {url: zoneImg("Sơ đồ chi phối:\nKhớp gối trong")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế chân ếch", url: ph("Ảnh Setup:\nỐng cơ khép")}, {title: "Siêu âm đâm kim", desc: "Bóc tách dưới cơ may", url: ph("Siêu âm đâm kim:\nỐng cơ khép")} ], successPearls: ["Bảo tồn vận động."], redFlags: ["Tiêm tĩnh mạch."], customSections: [], sectionTitles: {} },
+            { id: "popliteal", order: 13, category: "Chi dưới", shortName: "Trám khoeo", fullName: "Gây Tê TK Ngồi Trám Khoeo", englishName: "Popliteal Block", indication: "Mổ cổ bàn chân.", contraindication: "Bệnh mạch khoeo.", medication: "Ropi 0.5% 20ml.", anatomy: "TK chày và mác chung chập lại.", dermatome: "Cẳng bàn chân.", prep: { probe: "Linear", needle: "50-100mm", position: "Nghiêng.", doctor: "Phía dưới chân." }, steps: [ {title: "Trace up", desc: "Quét lên đùi tìm nơi 2 TK nhập lại."}, {title: "Donut", desc: "Bơm bọc quanh TK trong bao mạc chung."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nThần kinh khoeo")}, zone: {url: zoneImg("Sơ đồ chi phối:\nBàn chân")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nTrám khoeo")}, {title: "Siêu âm đâm kim", desc: "Tạo hình Donut", url: ph("Siêu âm đâm kim:\nTrám khoeo")} ], successPearls: ["Vào đúng bao Paraneural."], redFlags: ["Kháng lực bơm cao."], customSections: [], sectionTitles: {} },
+            { id: "ipack", order: 14, category: "Chi dưới", shortName: "IPACK Block", fullName: "Gây Tê Khoang Khoeo Chậu", englishName: "IPACK Block", indication: "Đau sau gối.", contraindication: "Mạch khoeo.", medication: "Ropi 0.2% 20ml.", anatomy: "Giữa ĐM và xương đùi.", dermatome: "Bao khớp sau.", prep: { probe: "Curved/Linear", needle: "100mm", position: "Ếch.", doctor: "Cùng bên." }, steps: [ {title: "Target", desc: "Lách kim vào khe ĐM và xương."}, {title: "Bơm", desc: "Bóc tách mặt sau bao khớp."} ], images: { anatomy: {url: anatomyImg("Siêu âm giải phẫu:\nKhoang IPACK")}, zone: {url: zoneImg("Sơ đồ chi phối:\nMặt sau khớp gối")} }, clinicalImages: [ {title: "Tư thế", desc: "Tư thế bệnh nhân", url: ph("Ảnh Setup:\nIPACK Block")}, {title: "Siêu âm đâm kim", desc: "Lách kim khe ĐM và xương", url: ph("Siêu âm đâm kim:\nIPACK Block")} ], successPearls: ["Kết hợp Adductor block."], redFlags: ["Liệt hông to."], customSections: [], sectionTitles: {} }
+        ];
+
+        let lookbookData = [];
+        let isEditMode = false;
+        let currentTechId = 'interscalene'; 
+        let currentAction = null; 
+        
+        // Cấu hình Firebase
+        let app, auth, db, currentUser;
+        let appId = 'default-app-id';
+        let isCloudReady = false;
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    if (typeof __app_id !== 'undefined') appId = __app_id;
+                    
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        currentUser = user;
+                        if (user) {
+                            isCloudReady = true;
+                            setupRealtimeListener();
+                        }
+                    });
+                } else {
+                    console.warn("Chạy ở chế độ Local (Không có Firebase Config)");
+                    initLocalData();
+                }
+            } catch (error) {
+                console.error("Firebase init error:", error);
+                initLocalData();
+            }
+        }
+
+        function setupRealtimeListener() {
+            if (!currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'techniques');
+            onSnapshot(colRef, (snapshot) => {
+                if (snapshot.empty) {
+                    uploadDefaultDataToCloud();
+                } else {
+                    const onlineData = [];
+                    snapshot.forEach(doc => onlineData.push(doc.data()));
+                    onlineData.sort((a, b) => (a.order || 0) - (b.order || 0));
+                    lookbookData = onlineData;
+                    
+                    if(!lookbookData.find(i => i.id === currentTechId) && lookbookData.length > 0) {
+                        currentTechId = lookbookData[0].id;
+                    }
+                    
+                    renderSidebar(currentTechId, document.getElementById('searchInput').value.toLowerCase());
+                    renderContent();
+                }
+            }, (error) => {
+                console.error("Lỗi đồng bộ Realtime:", error);
+            });
+        }
+
+        async function uploadDefaultDataToCloud() {
+            if (!currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'techniques');
+            for (let i = 0; i < defaultData.length; i++) {
+                const item = defaultData[i];
+                await setDoc(doc(colRef, item.id), item);
+            }
+        }
+
+        async function saveCurrentTechToCloud() {
+            if (isCloudReady && currentUser) {
+                const data = lookbookData.find(i => i.id === currentTechId);
+                if(data) {
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'techniques', currentTechId), data);
+                        showToast();
+                    } catch (error) {
+                        console.error("Lỗi lưu Cloud:", error);
+                        alert("Lưu Cloud thất bại do giới hạn dung lượng hoặc mạng. Vui lòng thử lại!");
+                    }
+                }
+            } else {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(lookbookData));
+                showToast();
+            }
+        }
+
+        async function deleteTechniqueFromCloud(id) {
+            if (isCloudReady && currentUser) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'techniques', id));
+                showToast();
+            } else {
+                lookbookData = lookbookData.filter(i => i.id !== id);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(lookbookData));
+                if (currentTechId === id) currentTechId = lookbookData.length > 0 ? lookbookData[0].id : null;
+                renderSidebar(); renderContent(); showToast();
+            }
+        }
+
+        function initLocalData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            lookbookData = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultData));
+            renderSidebar(); renderContent();
+        }
+
+        // --- TÍNH NĂNG RENDER ĐỘNG (MENU DYNAMIC) ---
+        function renderSidebar(activeId = currentTechId, filterText = '') {
+            const sidebar = document.getElementById('sidebar-menu');
+            
+            const defaultGroups = ["Đầu - Mặt - Cổ", "Chi trên & Cổ", "Thân mình (Truncal)", "Chi dưới"];
+            const dynamicGroups = [...new Set(lookbookData.map(i => i.category))];
+            const groups = [...new Set([...defaultGroups, ...dynamicGroups])];
+            
+            let html = '';
+            groups.forEach(g => {
+                let items = lookbookData.filter(i => i.category === g);
+                if(filterText) items = items.filter(i => i.shortName.toLowerCase().includes(filterText) || i.fullName.toLowerCase().includes(filterText));
+                if(items.length === 0) return;
+                
+                html += `<div class="mt-2"><div class="px-4 py-1 text-[10px] font-bold text-slate-400 uppercase bg-slate-50 border-y border-slate-100">${g}</div><ul>`;
+                items.forEach(i => {
+                    const isActive = i.id === activeId ? "menu-active" : "text-slate-600 hover:bg-slate-50";
+                    html += `
+                        <li class="relative group">
+                            <a href="#" onclick="window.switchTech('${i.id}'); return false;" class="block px-5 py-2.5 text-[13.5px] border-b border-slate-50 ${isActive} pr-10 transition-all">
+                                ${i.shortName}
+                            </a>
+                            ${isEditMode ? `
+                            <button onclick="window.openConfirmModal('Anh có chắc muốn xóa kỹ thuật này khỏi Cloud không?', () => window.executeDeleteTechnique('${i.id}'))" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-red-500 p-1 transition-colors no-print">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>` : ''}
+                        </li>`;
+                });
+                html += `</ul></div>`;
+            });
+            sidebar.innerHTML = html;
+        }
+
+        function renderContent() {
+            const data = lookbookData.find(i => i.id === currentTechId);
+            if (!data) {
+                if(lookbookData.length > 0) { window.switchTech(lookbookData[0].id); return; }
+                document.getElementById('printable-area').innerHTML = '<div class="p-20 text-center text-slate-400">Dữ liệu trống.</div>';
+                return;
+            }
+            const main = document.getElementById('printable-area');
+            const e = isEditMode ? 'contenteditable="true"' : '';
+            
+            const renderImg = (key, titleKey, defaultTitle, obj) => {
+                if(obj.hidden && !isEditMode) return '';
+                const displayTitle = data.sectionTitles?.[titleKey] || defaultTitle;
+                return `<div class="page-break-avoid border p-2 rounded bg-white shadow-sm relative ${obj.hidden?'opacity-30 grayscale':''}">
+                    ${isEditMode?`<button onclick="window.toggleImg('${key}')" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 text-[10px] shadow no-print"><i class="fa-solid fa-times"></i></button>`:''}
+                    <div class="font-bold text-[10pt] uppercase mb-1"><span class="editable-field block" data-field="sectionTitles.${titleKey}" ${e}>${displayTitle}</span></div>
+                    <div class="aspect-[4/3] bg-slate-50 rounded overflow-hidden cursor-pointer relative group border border-slate-200" onclick="if(isEditMode) window.upImg('${key}')" title="${isEditMode ? 'Click để tải ảnh' : ''}">
+                        <img src="${obj.url}" onerror="this.onerror=null;this.src='https://placehold.co/800x600/f8fafc/94a3b8?text=Chưa+có+ảnh'" class="w-full h-full object-contain mix-blend-multiply transition-all group-hover:scale-105">
+                        ${isEditMode ? `<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-sky-900/60 transition-opacity no-print"><span class="text-white font-bold text-xs bg-sky-800 px-3 py-1 rounded">Tải ảnh lên</span></div>` : ''}
+                    </div>
+                </div>`;
+            };
+
+            const stepsHtml = (data.steps || []).map((s,i)=>`
+                <div class="flex gap-2 mb-3 page-break-avoid relative group">
+                    <div class="w-5 h-5 rounded bg-sky-800 text-white font-bold flex items-center justify-center text-[10pt] shrink-0 mt-0.5 relative shadow-sm">
+                        ${i+1}
+                        ${isEditMode ? `<button onclick="window.openConfirmModal('Xóa bước thao tác này?', () => window.delStep(${i}))" class="absolute -top-1.5 -left-1.5 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[8px] border border-white no-print"><i class="fa-solid fa-x"></i></button>` : ''}
+                    </div>
+                    <div class="flex-1 bg-slate-50 p-2 rounded border border-slate-100">
+                        <div class="font-bold editable-field leading-tight text-sky-900 text-[11pt]" data-type="step-title" data-idx="${i}" ${e}>${s.title}</div>
+                        <div class="editable-field text-slate-700 leading-relaxed mt-1 text-[10.5pt]" data-type="step-desc" data-idx="${i}" ${e}>${s.desc}</div>
+                    </div>
+                </div>`).join('');
+
+            const clinicalImagesHtml = `<div class="print-grid-2 gap-4">` + 
+                (data.clinicalImages || []).map((img, idx) => `
+                <div class="page-break-avoid border p-2 rounded bg-white relative shadow-sm">
+                    ${isEditMode?`<button onclick="window.delClinical(${idx})" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 text-[10px] shadow no-print"><i class="fa-solid fa-trash"></i></button>`:''}
+                    <div class="font-bold text-[10pt] uppercase editable-field text-sky-800 mb-1" data-type="clin-t" data-idx="${idx}" ${e}>${img.title}</div>
+                    <div class="aspect-[4/3] bg-slate-50 rounded overflow-hidden cursor-pointer relative group border border-slate-200" onclick="if(isEditMode) window.upImg('clin_${idx}')">
+                        <img src="${img.url}" onerror="this.onerror=null;this.src='https://placehold.co/800x600/f8fafc/94a3b8?text=Chưa+có+ảnh'" class="w-full h-full object-cover transition-all group-hover:scale-105">
+                        ${isEditMode ? `<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-sky-900/60 transition-opacity no-print"><span class="text-white font-bold text-xs bg-sky-800 px-3 py-1 rounded">Tải ảnh lên</span></div>` : ''}
+                    </div>
+                    <div class="text-[9.5pt] italic editable-field leading-tight text-slate-500 mt-1" data-type="clin-d" data-idx="${idx}" ${e}>${img.desc}</div>
+                </div>
+            `).join('') + `</div>`;
+
+            const customSecHtml = (data.customSections || []).map((sec, idx) => `
+                <div class="mb-6 page-break-avoid relative group">
+                    ${isEditMode ? `<button onclick="window.delCustom(${idx})" class="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full w-5 h-5 text-[10px] no-print"><i class="fa-solid fa-times"></i></button>` : ''}
+                    <h3 class="text-[14pt] font-bold border-b border-slate-200 mb-2 pb-1 uppercase academic-font"><span class="editable-field inline-block" data-type="c-title" data-idx="${idx}" ${e}>${sec.title}</span></h3>
+                    <div class="text-[11pt] text-slate-800 leading-relaxed editable-field" data-type="c-content" data-idx="${idx}" ${e}>${sec.content}</div>
+                </div>
+            `).join('');
+
+            main.innerHTML = `
+                <div class="p-8 md:p-10 ${isEditMode?'edit-mode-on':''}">
+                    
+                    ${isEditMode ? `
+                    <!-- CÀI ĐẶT DANH MỤC ĐỘNG -->
+                    <div class="edit-only mb-6 bg-amber-50 p-4 rounded-lg border border-amber-200 shadow-sm w-full no-print">
+                        <h4 class="text-[11px] font-bold text-amber-800 mb-3 uppercase tracking-wider"><i class="fa-solid fa-list-check"></i> Cài đặt Danh mục (Menu Settings)</h4>
+                        <div class="flex flex-col md:flex-row gap-4">
+                            <div class="flex-1">
+                                <label class="text-[10px] text-slate-500 font-bold block mb-1">TÊN RÚT GỌN (Hiện trên Menu)</label>
+                                <div class="editable-field bg-white border border-slate-300 rounded px-3 py-2 text-[13px] font-bold text-slate-800" data-field="shortName" contenteditable="true">${data.shortName}</div>
+                            </div>
+                            <div class="flex-1">
+                                <label class="text-[10px] text-slate-500 font-bold block mb-1">NHÓM PHÂN LOẠI (Nhập mới để tạo Thư mục)</label>
+                                <div class="editable-field bg-white border border-slate-300 rounded px-3 py-2 text-[13px] font-bold text-slate-800" data-field="category" contenteditable="true">${data.category}</div>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-amber-700 mt-2 italic">* Mẹo: Sau khi sửa, bấm "Lưu Cloud" để hệ thống tự động quy hoạch lại cấu trúc Menu.</p>
+                    </div>
+                    ` : ''}
+
+                    <!-- PDF HEADER OPTIMIZED FOR PRINT -->
+                    <div class="print-header hidden">
+                        <div class="print-header-content">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <div style="background-color: #075985; width: 55px; height: 55px; border-radius: 6px; display: flex; align-items: center; justify-content: center; padding: 5px;">
+                                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%;">
+                                        <path d="M12 10C12 10 18 4 24 4C30 4 36 10 36 10" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.3" />
+                                        <path d="M16 12C16 12 20 8 24 8C28 8 32 12 32 12" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.6" />
+                                        <path d="M14 16C14 14 18 12 24 12C30 12 34 14 34 16" stroke="white" stroke-width="2.5" stroke-linecap="round" />
+                                        <path d="M14 16L17 32C17 35 20 38 24 38C28 38 31 35 31 32L34 16" stroke="white" stroke-width="2.5" stroke-linejoin="round" />
+                                        <path d="M19 22H29" stroke="white" stroke-width="1" stroke-linecap="round" opacity="0.4" />
+                                        <path d="M19 26H29" stroke="white" stroke-width="1" stroke-linecap="round" opacity="0.4" />
+                                        <path d="M19 30H29" stroke="white" stroke-width="1" stroke-linecap="round" opacity="0.4" />
+                                        <path d="M22 38V44C22 45.1046 22.8954 46 24 46C25.1046 46 26 45.1046 26 44V38" stroke="white" stroke-width="2" stroke-linecap="round" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 style="font-weight: 800; font-size: 16pt; color: #0f172a; margin: 0; text-transform: uppercase;">Trung tâm Gây mê Hồi sức</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-b-2 border-sky-800 pb-4 mb-6 text-center page-break-avoid">
+                        <h1 class="font-bold academic-font editable-field leading-tight" data-field="fullName" ${e}>${data.fullName}</h1>
+                        <h2 class="editable-field" data-field="englishName" ${e}>${data.englishName}</h2>
+                    </div>
+
+                    <div class="print-grid-2 mb-6 page-break-avoid">
+                        <div class="bg-sky-50 p-4 rounded shadow-sm">
+                            <h3 class="editable-field" data-field="sectionTitles.indTitle" ${e}>${data.sectionTitles?.indTitle || 'Chỉ định (Indications)'}</h3>
+                            <div class="text-[11pt] leading-relaxed editable-field" data-field="indication" ${e}>${data.indication}</div>
+                        </div>
+                        <div class="bg-rose-50 p-4 rounded shadow-sm">
+                            <h3 class="editable-field text-rose-800 border-rose-800" data-field="sectionTitles.conTitle" ${e}>${data.sectionTitles?.conTitle || 'Chống chỉ định (Contraindications)'}</h3>
+                            <div class="text-[11pt] leading-relaxed editable-field" data-field="contraindication" ${e}>${data.contraindication}</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-8 bg-slate-50 p-4 rounded page-break-avoid shadow-sm">
+                        <h3 class="text-center editable-field border-none mb-2" data-field="sectionTitles.medTitle" ${e}>${data.sectionTitles?.medTitle || 'Thuốc tê & Liều lượng'}</h3>
+                        <div class="text-[12pt] font-bold text-sky-900 text-center editable-field" data-field="medication" ${e}>${data.medication}</div>
+                    </div>
+
+                    <div class="mb-8 page-break-avoid">
+                        <h3 class="academic-font editable-field border-slate-300 text-slate-800" data-field="sectionTitles.secA" ${e}>${data.sectionTitles?.secA || 'A. Giải phẫu & Vùng chi phối'}</h3>
+                        <div class="print-grid-2">
+                            <div class="space-y-4">
+                                <div class="border-l-4 border-sky-700 bg-sky-50 p-3 rounded shadow-sm"><p class="text-[10pt] font-bold uppercase text-sky-900 mb-1">Giải phẫu (Anatomy) :</p><p class="text-[11pt] editable-field" data-field="anatomy" ${e}>${data.anatomy}</p></div>
+                                <div class="border-l-4 border-amber-500 bg-amber-50 p-3 rounded shadow-sm"><p class="text-[10pt] font-bold uppercase text-amber-900 mb-1">Vùng tê (Dermatome) :</p><p class="text-[11pt] editable-field" data-field="dermatome" ${e}>${data.dermatome}</p></div>
+                            </div>
+                            <div class="print-grid-2 gap-2" style="gap: 8px !important;">
+                                ${renderImg('anatomy', 'titleAna', 'Ảnh Giải phẫu', data.images.anatomy)}
+                                ${renderImg('zone', 'titleZone', 'Ảnh Vùng Tê', data.images.zone)}
+                            </div>
+                        </div>
+                    </div>
+
+                    ${customSecHtml}
+                    ${isEditMode ? `<button onclick="window.addCustom()" class="edit-only mb-8 w-full py-2 bg-white border border-dashed border-sky-300 text-sky-700 text-xs font-bold rounded shadow-sm hover:bg-sky-50">+ Thêm mục tuỳ chọn</button>` : ''}
+
+                    <div class="print-grid-2 mb-8 page-break-avoid">
+                        <div>
+                            <h3 class="academic-font editable-field border-slate-300 text-slate-800" data-field="sectionTitles.secB" ${e}>${data.sectionTitles?.secB || 'B. Chuẩn bị'}</h3>
+                            <ul class="text-[11pt] space-y-3 bg-slate-50 p-4 rounded shadow-inner border border-slate-200">
+                                <li class="flex border-b border-slate-200 pb-2"><span class="w-24 shrink-0 font-bold text-slate-600">Đầu dò:</span> <span class="editable-field flex-1" data-field="prep.probe" ${e}>${data.prep.probe}</span></li>
+                                <li class="flex border-b border-slate-200 pb-2"><span class="w-24 shrink-0 font-bold text-slate-600">Kim/Thuốc:</span> <span class="editable-field flex-1" data-field="prep.needle" ${e}>${data.prep.needle}</span></li>
+                                <li class="flex border-b border-slate-200 pb-2"><span class="w-24 shrink-0 font-bold text-slate-600">Tư thế BN:</span> <span class="editable-field flex-1" data-field="prep.position" ${e}>${data.prep.position}</span></li>
+                                <li class="flex"><span class="w-24 shrink-0 font-bold text-slate-600">Vị trí BS:</span> <span class="editable-field flex-1 font-bold text-sky-800" data-field="prep.doctor" ${e}>${data.prep.doctor}</span></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="academic-font editable-field border-slate-300 text-slate-800" data-field="sectionTitles.secC" ${e}>${data.sectionTitles?.secC || 'C. Quy trình'}</h3>
+                            <div id="steps-container" class="mt-2">${stepsHtml}</div>
+                            ${isEditMode ? `<button onclick="window.addStep()" class="edit-only w-full mt-2 text-xs font-bold text-sky-700 bg-white border border-dashed border-sky-300 px-2 py-2 rounded shadow-sm hover:bg-sky-50">+ Thêm bước thao tác</button>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="section-clinical-images page-break-avoid">
+                        <h3 class="academic-font editable-field border-slate-300 text-slate-800" data-field="sectionTitles.secD" ${e}>${data.sectionTitles?.secD || 'D. Hình ảnh Lâm sàng'}</h3>
+                        ${clinicalImagesHtml}
+                        <button onclick="window.addClinical()" class="edit-only mt-4 w-full py-2 bg-sky-50 text-sky-700 border-dashed border border-sky-300 text-xs font-bold rounded shadow-sm hover:bg-sky-100">+ Thêm khung ảnh mới</button>
+                    </div>
+
+                    <div class="print-grid-2 border-t border-slate-300 pt-6 mt-6 page-break-avoid">
+                        <div class="bg-emerald-50 p-4 rounded-lg shadow-sm border border-emerald-200">
+                            <h4 class="font-bold text-emerald-800 text-[11pt] uppercase mb-2 editable-field" data-field="sectionTitles.pearlTitle" ${e}>${data.sectionTitles?.pearlTitle || 'Kinh nghiệm lâm sàng'}</h4>
+                            <ul class="text-[10.5pt] list-disc pl-5 space-y-1.5 text-slate-800">
+                                ${(data.successPearls||[]).map((p,i)=>`<li><span class="editable-field" data-type="pearl" data-idx="${i}" ${e}>${p}</span></li>`).join('')}
+                                ${isEditMode ? `<li class="list-none no-print"><button onclick="window.addArray('pearls')" class="text-[10px] font-bold text-emerald-600 hover:text-emerald-800">+ Thêm</button></li>` : ''}
+                            </ul>
+                        </div>
+                        <div class="bg-rose-50 p-4 rounded-lg shadow-sm border border-rose-200">
+                            <h4 class="font-bold text-rose-800 text-[11pt] uppercase mb-2 editable-field" data-field="sectionTitles.flagTitle" ${e}>${data.sectionTitles?.flagTitle || 'Thận trọng (Red Flags)'}</h4>
+                            <ul class="text-[10.5pt] list-disc pl-5 space-y-1.5 text-slate-800">
+                                ${(data.redFlags||[]).map((p,i)=>`<li><span class="editable-field" data-type="flag" data-idx="${i}" ${e}>${p}</span></li>`).join('')}
+                                ${isEditMode ? `<li class="list-none no-print"><button onclick="window.addArray('flags')" class="text-[10px] font-bold text-rose-600 hover:text-rose-800">+ Thêm</button></li>` : ''}
+                            </ul>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // --- 4. HỆ THỐNG BẢO MẬT & ĐIỀU KHIỂN (ADMIN ACCESS CONTROL) ---
+        window.switchTech = function(id) { if(isEditMode) window.saveEdits(); currentTechId = id; renderSidebar(id); renderContent(); document.getElementById('main-scroll-area').scrollTop = 0; }
+        
+        window.toggleEditMode = function() {
+            if(!isEditMode) { 
+                if (!isAuthenticatedAdmin) {
+                    window.openModal('authModal');
+                    setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+                    return;
+                }
+                enableEditMode();
+            } else { 
+                disableEditMode();
+            }
+        }
+
+        window.verifyPin = function() {
+            const input = document.getElementById('adminPinInput').value;
+            if (input === ADMIN_PIN) {
+                isAuthenticatedAdmin = true;
+                window.closeModal('authModal');
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('pinErrorMsg').classList.add('hidden');
+                enableEditMode();
+            } else {
+                document.getElementById('pinErrorMsg').classList.remove('hidden');
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminPinInput').focus();
+            }
+        }
+
+        window.handlePinEnter = function(e) {
+            if (e.key === 'Enter') window.verifyPin();
+        }
+
+        function enableEditMode() {
+            isEditMode = true; 
+            const btn = document.getElementById('editToggleBtn');
+            btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> <span id="editText" class="hidden lg:inline">Lưu Cloud</span>`; 
+            btn.className = "flex items-center gap-2 bg-sky-700 text-white px-4 py-2 h-10 rounded-md text-sm font-bold border border-sky-800 shadow-sm transition-all"; 
+            renderSidebar(); renderContent();
+        }
+
+        function disableEditMode() {
+            window.saveEdits(); 
+            isEditMode = false; 
+            const btn = document.getElementById('editToggleBtn');
+            btn.innerHTML = `<i class="fa-solid fa-lock"></i> <span id="editText" class="hidden lg:inline">Bật chỉnh sửa</span>`; 
+            btn.className = "flex items-center gap-2 bg-amber-100 text-amber-800 px-4 py-2 h-10 rounded-md text-sm font-bold border border-amber-300 shadow-sm transition-all"; 
+            showToast();
+            renderSidebar(); renderContent();
+        }
+
+        window.saveEdits = function() {
+            const data = lookbookData.find(i => i.id === currentTechId);
+            if(!data) return;
+            document.querySelectorAll('[data-field]').forEach(el => {
+                const parts = el.getAttribute('data-field').split('.');
+                let current = data;
+                for (let i = 0; i < parts.length - 1; i++) { if (!current[parts[i]]) current[parts[i]] = {}; current = current[parts[i]]; }
+                current[parts[parts.length - 1]] = el.innerText;
+            });
+            data.steps = Array.from(document.querySelectorAll('[data-type="step-title"]')).map((el, i) => {
+                const descEl = document.querySelectorAll('[data-type="step-desc"]')[i];
+                return { title: el.innerText, desc: descEl ? descEl.innerText : "" };
+            });
+            data.successPearls = Array.from(document.querySelectorAll('[data-type="pearl"]')).map(el => el.innerText);
+            data.redFlags = Array.from(document.querySelectorAll('[data-type="flag"]')).map(el => el.innerText);
+            data.customSections = Array.from(document.querySelectorAll('[data-type="c-title"]')).map((el, i) => {
+                const contentEl = document.querySelectorAll('[data-type="c-content"]')[i];
+                return { title: el.innerText, content: contentEl ? contentEl.innerText : "" };
+            });
+            document.querySelectorAll('[data-type="clin-t"]').forEach((el, idx) => { if(data.clinicalImages[idx]) data.clinicalImages[idx].title = el.innerText; });
+            document.querySelectorAll('[data-type="clin-d"]').forEach((el, idx) => { if(data.clinicalImages[idx]) data.clinicalImages[idx].desc = el.innerText; });
+            
+            saveCurrentTechToCloud(); 
+        }
+
+        window.addStep = function() { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(d) { d.steps.push({ title: "Bước thao tác", desc: "Mô tả..." }); renderContent(); } }
+        window.delStep = function(idx) { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(d && d.steps) { d.steps.splice(idx, 1); saveCurrentTechToCloud(); renderContent(); window.closeConfirmModal(); } }
+        window.executeDeleteTechnique = function(id) { deleteTechniqueFromCloud(id); window.closeConfirmModal(); }
+        window.openConfirmModal = function(text, callback) { document.getElementById('confirmModalText').innerText = text; currentAction = callback; document.getElementById('confirmModal').classList.add('active'); }
+        window.closeConfirmModal = function() { document.getElementById('confirmModal').classList.remove('active'); currentAction = null; }
+        document.getElementById('confirmBtn').onclick = () => { if(currentAction) currentAction(); };
+
+        window.upImg = function(key) { if(!isEditMode) return; currentImgKey = key; document.getElementById('imageUploader').click(); }
+        document.getElementById('imageUploader').onchange = (e) => {
+            const file = e.target.files[0]; if(!file) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas'); 
+                    const MAX_W = 800;
+                    let w = img.width, h = img.height;
+                    if (w > MAX_W) { h = (h * MAX_W) / w; w = MAX_W; } 
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+                    const b64 = canvas.toDataURL('image/jpeg', 0.6); 
+                    
+                    const data = lookbookData.find(i => i.id === currentTechId);
+                    if(currentImgKey.startsWith('clin_')) data.clinicalImages[parseInt(currentImgKey.split('_')[1])].url = b64;
+                    else data.images[currentImgKey].url = b64; 
+                    saveCurrentTechToCloud(); 
+                    renderContent();
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(file); e.target.value = '';
+        };
+
+        window.addClinical = function() { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(d) { d.clinicalImages.push({title: "Ảnh thực tế", desc: "Mô tả hình ảnh...", url: ph("Ảnh")}); renderContent(); } }
+        window.delClinical = function(idx) { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(d) { d.clinicalImages.splice(idx,1); saveCurrentTechToCloud(); renderContent(); } }
+        window.addCustom = function() { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(d) { d.customSections.push({title: "Tiêu đề mới", content: "Nội dung mục mới..."}); renderContent(); } }
+        window.delCustom = function(idx) { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(d) { d.customSections.splice(idx,1); saveCurrentTechToCloud(); renderContent(); } }
+        window.addArray = function(t) { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(!d) return; if(t==='pearls') d.successPearls.push("..."); else d.redFlags.push("..."); renderContent(); }
+        window.toggleImg = function(key) { window.saveEdits(); const d = lookbookData.find(i => i.id === currentTechId); if(d && d.images[key]) { d.images[key].hidden = !d.images[key].hidden; saveCurrentTechToCloud(); renderContent(); } }
+
+        window.createNewTechnique = async function() {
+            const id = "t_" + Date.now();
+            const newOrder = lookbookData.length > 0 ? Math.max(...lookbookData.map(i => i.order || 0)) + 1 : 1;
+            const newTech = { id, order: newOrder, category: "Chi dưới", shortName: "Kỹ thuật mới", fullName: "Gây Tê [Tên Kỹ Thuật]", englishName: "New Block Name", indication: "...", contraindication: "...", medication: "Liều lượng...", anatomy: "...", dermatome: "...", prep: { probe: "...", needle: "...", position: "...", doctor: "..." }, steps: [{title: "Bước 1", desc: "..."}], images: { anatomy: {url: anatomyImg("A")}, zone: {url: zoneImg("Z")} }, clinicalImages: [ {title: "Tư thế", desc: "...", url: ph("Setup")}, {title: "Siêu âm", desc: "...", url: ph("SA")} ], successPearls: [], redFlags: [], customSections: [], sectionTitles: {} };
+            
+            if (isCloudReady && currentUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'techniques', id), newTech);
+            } else {
+                lookbookData.push(newTech);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(lookbookData));
+            }
+            
+            currentTechId = id; 
+            if(!isEditMode) window.toggleEditMode();
+        }
+
+        // PDF EXPORT PRO EDITION (A4 OPTIMIZED - FIXED MARGINS)
+        window.exportPDF = function() {
+            if(isEditMode) return alert("Vui lòng 'Lưu Cloud' trước khi in!");
+            const btn = document.querySelector('.dropdown button'); const oldHtml = btn.innerHTML; 
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-lg"></i> Đang xuất PDF...`;
+            
+            document.body.classList.add('exporting-pdf');
+            
+            // Xử lý scroll về top-left tuyệt đối để tránh lẹm lề do html2canvas
+            window.scrollTo(0, 0);
+            const scrollArea = document.getElementById('main-scroll-area');
+            if (scrollArea) scrollArea.scrollTop = 0;
+
+            const element = document.getElementById('printable-area');
+            
+            // Cấu hình PDF tối ưu nhất: Margin an toàn, tỉ lệ 2x sắc nét, khóa chiều rộng 800px, x:0
+            const opt = { 
+                margin: [15, 15, 15, 15], // Top, Left, Bottom, Right (mm) - An toàn cho viền
+                filename: `Vinmec_Protocol_${currentTechId}.pdf`, 
+                image: {type: 'jpeg', quality: 1.0}, 
+                html2canvas: {
+                    scale: 2, 
+                    useCORS: true, 
+                    letterRendering: true, 
+                    scrollY: 0,
+                    scrollX: 0,
+                    windowWidth: 850 // Để container 800px nằm thoải mái không bị cắt lề
+                }, 
+                jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
+                pagebreak: { mode: ['css', 'legacy'] } 
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => { 
+                document.body.classList.remove('exporting-pdf'); 
+                btn.innerHTML = oldHtml; 
+            });
+        }
+
+        window.exportWord = function() {
+            if(isEditMode) return alert("Vui lòng 'Lưu Cloud' trước khi xuất Word!");
+            const element = document.getElementById('printable-area'); const clone = element.cloneNode(true);
+            clone.querySelectorAll('.no-print, .edit-only').forEach(el => el.remove());
+            const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body { font-family: 'Arial', sans-serif; line-height: 1.6; } h1 { font-family: 'Times New Roman', serif; text-align: center; color: #0f172a; } h3 { border-bottom: 2px solid #075985; margin-top: 20px; color: #075985; text-transform: uppercase; } .bg-sky-50 { background-color: #f8fafc; padding: 10px; border: 1px solid #cbd5e1; } .bg-rose-50 { background-color: #fdf2f8; padding: 10px; border: 1px solid #fbcfe8; }</style></head><body>";
+            const blob = new Blob(['\ufeff', header + clone.innerHTML + "</body></html>"], { type: 'application/msword' });
+            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Vinmec_Protocol_${currentTechId}.doc`; link.click();
+        }
+
+        window.filterMenu = function() { renderSidebar(currentTechId, document.getElementById('searchInput').value.toLowerCase()); }
+        
+        function showToast(msg = "Đã lưu Cloud!") { 
+            const t = document.getElementById('toast-msg'); 
+            t.innerHTML = `<i class="fa-solid fa-cloud-check"></i> ${msg}`;
+            t.classList.remove('hidden'); 
+            setTimeout(() => t.classList.add('hidden'), 2500); 
+        }
+
+        // Initialize App
+        window.onload = () => { 
+            initFirebase();
+        };
+    </script>
+</body>
+</html>
